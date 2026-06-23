@@ -899,7 +899,7 @@ textarea:focus-visible,
 .monaco-editor .sticky-widget .sticky-line-number-inner {
   transform: translateX(8px);
 }
-у .monaco-menu-container .monaco-menu,
+.monaco-menu-container .monaco-menu,
 .context-view .monaco-menu {
   min-width: 220px;
   padding: 4px !important;
@@ -980,6 +980,11 @@ textarea:focus-visible,
 .monaco-menu-container .codicon,
 .quick-input-widget .codicon {
   color: var(--text-icon-muted);
+}
+
+.monaco-editor .cc-unsupported-character {
+  background: rgba(216, 121, 114, 0.22);
+  border-bottom: 1px dotted #d87972;
 }
 
 .editor-empty {
