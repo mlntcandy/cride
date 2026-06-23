@@ -895,7 +895,11 @@ textarea:focus-visible,
   font-family: var(--monaco-ui-font) !important;
 }
 
-.monaco-menu-container .monaco-menu,
+.monaco-editor .margin-view-overlays .line-numbers,
+.monaco-editor .sticky-widget .sticky-line-number-inner {
+  transform: translateX(8px);
+}
+у .monaco-menu-container .monaco-menu,
 .context-view .monaco-menu {
   min-width: 220px;
   padding: 4px !important;

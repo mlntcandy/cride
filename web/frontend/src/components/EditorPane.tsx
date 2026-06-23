@@ -87,6 +87,7 @@ export function EditorPane({
             fontSize: 14,
             lineHeight: 22,
             lineNumbersMinChars: 3,
+            lineDecorationsWidth: 18,
             padding: { top: 8, bottom: 8 },
             tabSize: 2,
             smoothScrolling: true,
