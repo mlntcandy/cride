@@ -18,6 +18,7 @@ type EditorPaneProps = {
   filePath: string | null;
   content: string;
   readOnly: boolean;
+  highlightUnsupportedCharacters: boolean;
   onChange: (value: string) => void;
   beforeMount: NonNullable<EditorProps["beforeMount"]>;
   onMount: NonNullable<EditorProps["onMount"]>;
@@ -29,6 +30,7 @@ export function EditorPane({
   filePath,
   content,
   readOnly,
+  highlightUnsupportedCharacters,
   onChange,
   beforeMount,
   onMount,
@@ -36,12 +38,18 @@ export function EditorPane({
   onDropFile,
 }: EditorPaneProps) {
   const [dropActive, setDropActive] = useState(false);
+  const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<typeof Monaco | null>(null);
   const unsupportedCharactersCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => () => {
     unsupportedCharactersCleanupRef.current?.();
     unsupportedCharactersCleanupRef.current = null;
   }, []);
+
+  useEffect(() => {
+    syncUnsupportedCharacterHighlight();
+  }, [highlightUnsupportedCharacters]);
 
   function draggedFilePath(event: DragEvent) {
     return (
@@ -64,12 +72,22 @@ export function EditorPane({
     editor: Parameters<NonNullable<EditorProps["onMount"]>>[0],
     monaco: Parameters<NonNullable<EditorProps["onMount"]>>[1],
   ) {
-    unsupportedCharactersCleanupRef.current?.();
-    unsupportedCharactersCleanupRef.current = highlightUnsupportedCharacters(
-      editor,
-      monaco,
-    );
+    editorRef.current = editor;
+    monacoRef.current = monaco;
+    syncUnsupportedCharacterHighlight();
     onMount(editor, monaco);
+  }
+
+  function syncUnsupportedCharacterHighlight() {
+    unsupportedCharactersCleanupRef.current?.();
+    unsupportedCharactersCleanupRef.current = null;
+    if (!highlightUnsupportedCharacters) return;
+
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+    unsupportedCharactersCleanupRef.current =
+      createUnsupportedCharacterHighlighter(editor, monaco);
   }
 
   return (
@@ -145,7 +163,7 @@ export function EditorPane({
   );
 }
 
-function highlightUnsupportedCharacters(
+function createUnsupportedCharacterHighlighter(
   editor: Monaco.editor.IStandaloneCodeEditor,
   monaco: typeof Monaco,
 ) {

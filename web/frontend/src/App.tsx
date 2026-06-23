@@ -35,6 +35,11 @@ import { luaLanguageService } from "./services/luaLanguageService";
 import type { Computer, ComputerGroup, FileBuffer, WorkspaceFile } from "./types";
 import { basename, dirname } from "./utils/path";
 import {
+  loadEditorSettings,
+  saveEditorSettings,
+  type EditorSettings,
+} from "./utils/editorSettings";
+import {
   normalizeFilesystemEventPaths,
   preserveDirtyBufferContents,
   reconcileDirectory,
@@ -87,6 +92,9 @@ export function App() {
     path: string;
   }>>(new Map());
   const [editorReady, setEditorReady] = useState(false);
+  const [editorSettings, setEditorSettings] = useState<EditorSettings>(() =>
+    loadEditorSettings(),
+  );
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [replOpen, setReplOpen] = useState(false);
   const [connectionLost, setConnectionLost] = useState(false);
@@ -225,6 +233,10 @@ export function App() {
   }, [editorReady]);
   const selectedComputer =
     computers.find((computer) => computer.id === selectedComputerId) ?? null;
+
+  useEffect(() => {
+    saveEditorSettings(editorSettings);
+  }, [editorSettings]);
 
   async function bootstrap() {
       const catalog = await loadComputers();
@@ -1061,6 +1073,9 @@ export function App() {
             filePath={selectedFile}
             content={editorValue}
             readOnly={selectedFileReadOnly}
+            highlightUnsupportedCharacters={
+              editorSettings.highlightUnsupportedCharacters
+            }
             onChange={(content) => {
               const changedPath = editorRef.current?.getModel()?.uri.path ?? workspaceRef.current.selectedFile;
               if (!changedPath || workspaceRef.current.files.find((file) => file.path === changedPath)?.readOnly) return;
@@ -1111,7 +1126,13 @@ export function App() {
           onCancel={() => setDeletePrompt(null)}
         />
       ) : null}
-      {settingsOpen ? <SettingsDialog onClose={() => setSettingsOpen(false)} /> : null}
+      {settingsOpen ? (
+        <SettingsDialog
+          settings={editorSettings}
+          onChange={setEditorSettings}
+          onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
       {replOpen && selectedComputer ? (
         <ReplPane computerId={selectedComputer.id} label={selectedComputer.label} onClose={() => setReplOpen(false)} />
       ) : null}

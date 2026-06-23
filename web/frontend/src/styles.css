@@ -1165,6 +1165,41 @@ textarea:focus-visible,
 
 .settings-content {
   min-height: 200px;
+  padding-top: 12px;
+}
+
+.setting-row {
+  min-height: 54px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.setting-row span {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.setting-row strong {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.setting-row small {
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.setting-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
 }
 
 .dialog p {
