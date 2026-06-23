@@ -1,5 +1,16 @@
 import Editor, { type EditorProps } from "@monaco-editor/react";
-import { useState, type DragEvent, type RefObject } from "react";
+import type * as Monaco from "monaco-editor";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type RefObject,
+} from "react";
+import {
+  findUnsupportedComputerCraftCharacters,
+  formatCodePoint,
+} from "../utils/computerCraftCharacters";
 import { clearFileDrag, getDraggedFilePath } from "../utils/dragState";
 import { editorLanguageForPath } from "../utils/language";
 
@@ -25,6 +36,12 @@ export function EditorPane({
   onDropFile,
 }: EditorPaneProps) {
   const [dropActive, setDropActive] = useState(false);
+  const unsupportedCharactersCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => {
+    unsupportedCharactersCleanupRef.current?.();
+    unsupportedCharactersCleanupRef.current = null;
+  }, []);
 
   function draggedFilePath(event: DragEvent) {
     return (
@@ -41,6 +58,18 @@ export function EditorPane({
       event.dataTransfer.types.includes("application/x-cride-tab") ||
       getDraggedFilePath() !== null
     );
+  }
+
+  function handleEditorMount(
+    editor: Parameters<NonNullable<EditorProps["onMount"]>>[0],
+    monaco: Parameters<NonNullable<EditorProps["onMount"]>>[1],
+  ) {
+    unsupportedCharactersCleanupRef.current?.();
+    unsupportedCharactersCleanupRef.current = highlightUnsupportedCharacters(
+      editor,
+      monaco,
+    );
+    onMount(editor, monaco);
   }
 
   return (
@@ -77,7 +106,7 @@ export function EditorPane({
           value={content}
           path={filePath}
           beforeMount={beforeMount}
-          onMount={onMount}
+          onMount={handleEditorMount}
           onChange={(value) => onChange(value ?? "")}
           options={{
             readOnly,
@@ -114,4 +143,54 @@ export function EditorPane({
       )}
     </div>
   );
+}
+
+function highlightUnsupportedCharacters(
+  editor: Monaco.editor.IStandaloneCodeEditor,
+  monaco: typeof Monaco,
+) {
+  const decorations = editor.createDecorationsCollection();
+  let contentListener: Monaco.IDisposable | null = null;
+
+  const update = () => {
+    const model = editor.getModel();
+    if (!model) {
+      decorations.clear();
+      return;
+    }
+
+    decorations.set(
+      findUnsupportedComputerCraftCharacters(model.getLinesContent()).map(
+        (unsupported) => ({
+          range: new monaco.Range(
+            unsupported.lineNumber,
+            unsupported.startColumn,
+            unsupported.lineNumber,
+            unsupported.endColumn,
+          ),
+          options: {
+            inlineClassName: "cc-unsupported-character",
+            hoverMessage: {
+              value: `ComputerCraft cannot enter or display ${formatCodePoint(unsupported.codePoint)} (${JSON.stringify(unsupported.character)}). Use ASCII, or a byte escape for one of CC's 256 terminal glyphs.`,
+            },
+          },
+        }),
+      ),
+    );
+  };
+
+  const bindModel = () => {
+    contentListener?.dispose();
+    contentListener = editor.getModel()?.onDidChangeContent(update) ?? null;
+    update();
+  };
+
+  const modelListener = editor.onDidChangeModel(bindModel);
+  bindModel();
+
+  return () => {
+    contentListener?.dispose();
+    modelListener.dispose();
+    decorations.clear();
+  };
 }
