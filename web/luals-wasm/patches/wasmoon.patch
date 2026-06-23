@@ -1,0 +1,48 @@
+diff --git a/build.sh b/build.sh
+--- a/build.sh
++++ b/build.sh
+@@
+ LUA_SRC=$(ls ./lua/*.c | grep -v "luac.c" | grep -v "lua.c" | tr "\n" " ")
++LPEG_LABEL_SRC=$(ls ./lpeglabel/*.c | tr "\n" " ")
+@@
+ emcc \
++    -I./lua -I./lpeglabel \
+@@
+-    -s NODEJS_CATCH_EXIT=0 \
+-    -s NODEJS_CATCH_REJECTION=0 \
+@@
+-        '_luaL_openlibs' \
++        '_luaL_openlibs', \
++        '_wasmoon_open_lpeglabel' \
+     ]" \
+-    ${LUA_SRC}
++    ${LUA_SRC} ${LPEG_LABEL_SRC} ./extensions.c
+diff --git a/src/engine.ts b/src/engine.ts
+--- a/src/engine.ts
++++ b/src/engine.ts
+@@
+             this.cmodule.luaL_openlibs(this.global.address)
++            this.cmodule.wasmoon_open_lpeglabel(this.global.address)
+diff --git a/src/luawasm.ts b/src/luawasm.ts
+--- a/src/luawasm.ts
++++ b/src/luawasm.ts
+@@
+     public luaL_openlibs: (L: LuaState) => void
++    public wasmoon_open_lpeglabel: (L: LuaState) => void
+@@
+         this.luaL_openlibs = this.cwrap('luaL_openlibs', null, ['number'])
++        this.wasmoon_open_lpeglabel = this.cwrap('wasmoon_open_lpeglabel', null, ['number'])
+diff --git a/extensions.c b/extensions.c
+new file mode 100644
+--- /dev/null
++++ b/extensions.c
+@@
++#include "lua.h"
++#include "lauxlib.h"
++
++int luaopen_lpeglabel(lua_State *L);
++
++void wasmoon_open_lpeglabel(lua_State *L) {
++    luaL_requiref(L, "lpeglabel", luaopen_lpeglabel, 0);
++    lua_pop(L, 1);
++}

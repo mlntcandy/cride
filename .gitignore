@@ -1,0 +1,47 @@
+# Operating-system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editors and IDEs
+.idea/
+.vscode/
+*.iml
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*~
+*.swp
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local logs and test output
+*.log
+coverage/
+/node_modules/
+
+# Gradle and Architectury caches
+.gradle
+.architectury-transformer
+
+# Gradle build outputs
+/build/
+/common/build/
+/fabric/build/
+/neoforge/build/
+**/out/
+
+# Minecraft development instances, including saves and local configuration
+/common/run/
+/fabric/run/
+/neoforge/run/
+
+# JVM crash and profiling output
+hs_err_pid*
+replay_pid*
+*.hprof

@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "package": "com.mlntcandy.cride.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "minVersion": "0.8",
+  "client": [
+  ],
+  "mixins": [
+    "CobaltLuaMachineMixin",
+    "ComputerExecutorMixin",
+    "FileSystemMixin",
+    "FileSystemWrapperMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

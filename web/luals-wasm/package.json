@@ -1,0 +1,23 @@
+{
+  "name": "@cride/luals-wasm",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:browser": "npm run pack:assets && node scripts/build-browser.mjs",
+    "build:cride": "npm run build:browser && node scripts/deploy-cride.mjs",
+    "pack:assets": "npm run build && node scripts/pack-assets.mjs",
+    "smoke": "npm run build && node dist/smoke.js",
+    "smoke:worker": "npm run build:browser && node scripts/node-worker-smoke.mjs"
+  },
+  "dependencies": {
+    "wasmoon": "file:vendor/wasmoon"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

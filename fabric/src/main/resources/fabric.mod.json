@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "cride",
+  "version": "${version}",
+  "name": "CRIDE",
+  "description": "Local development bridge for CC:Tweaked computers.",
+  "authors": ["mlntcandy"],
+  "license": "MIT AND LicenseRef-CCPL",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.mlntcandy.cride.fabric.CrideFabric"],
+    "client": ["com.mlntcandy.cride.fabric.CrideFabricClient"]
+  },
+  "mixins": ["cride.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "architectury": ">=13.0.8",
+    "computercraft": ">=1.120.0"
+  }
+}

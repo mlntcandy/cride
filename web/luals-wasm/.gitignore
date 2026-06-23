@@ -1,0 +1,6 @@
+/node_modules/
+/dist/
+/build/browser/
+/vendor/wasmoon/node_modules/
+/coverage/
+*.tsbuildinfo

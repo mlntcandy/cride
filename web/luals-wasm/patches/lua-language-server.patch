@@ -1,0 +1,11 @@
+diff --git a/script/fs-utility.lua b/script/fs-utility.lua
+--- a/script/fs-utility.lua
++++ b/script/fs-utility.lua
+@@
+-    elseif type(path) == 'table' then
++    elseif path.type == 'dummy' then
+         return path
+@@
+-            if type(target) == 'table' then
++            if target.type == 'dummy' then
+                 ---@cast target dummyfs

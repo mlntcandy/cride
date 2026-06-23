@@ -1,0 +1,148 @@
+architectury {
+    common rootProject.enabled_platforms.split(',')
+}
+
+def frontendDirectory = rootProject.file('web/frontend')
+def luaLsDirectory = rootProject.file('web/luals-wasm')
+def ccTypeGenerator = rootProject.file('tools/cc-types/generate.mjs')
+def generatedWebResources = layout.buildDirectory.dir('generated/crideWeb')
+def generatedLicenseResources = layout.buildDirectory.dir('generated/crideLicenses')
+def extractedCcSources = layout.buildDirectory.dir('generated/ccTweakedSources')
+def generatedCcTypes = layout.buildDirectory.dir('generated/ccTweakedTypes')
+
+configurations {
+    ccTweakedSources {
+        canBeResolved = true
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+dependencies {
+    ccTweakedSources "cc.tweaked:cc-tweaked-1.21.1-fabric:$rootProject.cc_tweaked_version:sources"
+}
+
+tasks.register('extractCcTweakedSources', Sync) {
+    from({ configurations.ccTweakedSources.collect { zipTree(it) } })
+    into extractedCcSources
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    inputs.files(configurations.ccTweakedSources)
+}
+
+tasks.register('generateCcTweakedTypes', Exec) {
+    dependsOn tasks.named('extractCcTweakedSources')
+    workingDir rootProject.projectDir
+    commandLine 'node', ccTypeGenerator,
+        '--sources', extractedCcSources.get().asFile,
+        '--output', generatedCcTypes.get().asFile,
+        '--version', rootProject.cc_tweaked_version
+    inputs.file(ccTypeGenerator)
+    inputs.dir(extractedCcSources)
+    inputs.property 'ccTweakedVersion', rootProject.cc_tweaked_version
+    outputs.dir(generatedCcTypes)
+}
+
+tasks.register('installWebDependencies', Exec) {
+    workingDir rootProject.projectDir
+    commandLine System.getProperty('os.name').toLowerCase().contains('windows')
+        ? ['cmd', '/c', 'npm.cmd', 'install', '--no-audit', '--no-fund']
+        : ['npm', 'install', '--no-audit', '--no-fund']
+    inputs.files(
+        rootProject.file('package.json'),
+        rootProject.file('package-lock.json'),
+        frontendDirectory.toPath().resolve('package.json').toFile(),
+        luaLsDirectory.toPath().resolve('package.json').toFile(),
+        luaLsDirectory.toPath().resolve('vendor/wasmoon/package.json').toFile(),
+    )
+    outputs.dir(rootProject.file('node_modules'))
+}
+
+tasks.register('buildLuaLsAssets', Exec) {
+    dependsOn tasks.named('generateCcTweakedTypes'), tasks.named('installWebDependencies')
+    workingDir rootProject.projectDir
+    environment 'CC_TWEAKED_TYPES_DIR', generatedCcTypes.get().asFile.absolutePath
+    commandLine System.getProperty('os.name').toLowerCase().contains('windows')
+        ? ['cmd', '/c', 'npm.cmd', 'run', 'luals:build']
+        : ['npm', 'run', 'luals:build']
+    inputs.files(fileTree(luaLsDirectory) {
+        include 'src/**', 'scripts/**', 'vendor/**', 'package.json', 'tsconfig.json'
+        exclude 'build/**', 'dist/**', 'node_modules/**'
+    })
+    inputs.files(rootProject.file('package.json'), rootProject.file('package-lock.json'))
+    inputs.dir(generatedCcTypes)
+    outputs.files(
+        frontendDirectory.toPath().resolve('public/luals/luals-worker.js').toFile(),
+        frontendDirectory.toPath().resolve('public/luals/luals-assets.json.gz').toFile(),
+        frontendDirectory.toPath().resolve('public/luals/luals-assets.manifest.json').toFile(),
+        frontendDirectory.toPath().resolve('public/luals/glue.wasm').toFile(),
+    )
+}
+
+tasks.register('buildFrontend', Exec) {
+    dependsOn tasks.named('buildLuaLsAssets')
+    workingDir rootProject.projectDir
+    commandLine System.getProperty('os.name').toLowerCase().contains('windows')
+        ? ['cmd', '/c', 'npm.cmd', 'run', 'web:build']
+        : ['npm', 'run', 'web:build']
+    inputs.files(fileTree(frontendDirectory) {
+        include 'src/**', 'public/**', 'index.html', 'package.json', 'tsconfig*.json', 'vite.config.*'
+        exclude 'dist/**', 'node_modules/**'
+    })
+    inputs.files(rootProject.file('package.json'), rootProject.file('package-lock.json'))
+    outputs.dir(frontendDirectory.toPath().resolve('dist').toFile())
+}
+
+tasks.register('stageFrontend', Sync) {
+    dependsOn tasks.named('buildFrontend')
+    from frontendDirectory.toPath().resolve('dist').toFile()
+    into generatedWebResources.map { it.dir('cride/web') }
+}
+
+tasks.register('stageLicenseResources', Sync) {
+    dependsOn tasks.named('installWebDependencies')
+    into generatedLicenseResources.map { it.dir('META-INF/licenses/cride') }
+
+    from(rootProject.file('LICENSE')) {
+        rename { 'LICENSE-CRIDE-MIT.txt' }
+    }
+    from(rootProject.file('THIRD_PARTY_NOTICES.md'))
+    from(rootProject.file('LICENSES')) {
+        into 'LICENSES'
+    }
+    from(rootProject.file('node_modules/monaco-editor/ThirdPartyNotices.txt')) {
+        into 'LICENSES'
+        rename { 'monaco-editor-ThirdPartyNotices.txt' }
+    }
+}
+
+sourceSets.main.resources.srcDir(generatedWebResources)
+sourceSets.main.resources.srcDir(generatedLicenseResources)
+tasks.named('processResources') {
+    dependsOn tasks.named('stageFrontend'), tasks.named('stageLicenseResources')
+}
+tasks.named('sourcesJar') {
+    dependsOn tasks.named('stageFrontend'), tasks.named('stageLicenseResources')
+}
+
+dependencies {
+    // We depend on Fabric Loader here to use the Fabric @Environment annotations,
+    // which get remapped to the correct annotations on each platform.
+    // Do NOT use other classes from Fabric Loader.
+    modImplementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
+
+    // Architectury API. This is optional, and you can comment it out if you don't need it.
+    modImplementation "dev.architectury:architectury:$rootProject.architectury_api_version"
+
+    // The Fabric publication supplies the loader-neutral CC:Tweaked classes to
+    // the common source set. Each platform adds its own runtime below.
+    modCompileOnly "cc.tweaked:cc-tweaked-1.21.1-fabric:$rootProject.cc_tweaked_version"
+    compileOnly "cc.tweaked:cobalt:0.9.9"
+
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

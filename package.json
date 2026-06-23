@@ -1,0 +1,18 @@
+{
+  "name": "cride",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "npm@11.11.0",
+  "workspaces": [
+    "web/frontend",
+    "web/luals-wasm"
+  ],
+  "scripts": {
+    "web:dev": "npm run dev --workspace=cride-frontend",
+    "web:build": "npm run build --workspace=cride-frontend",
+    "web:test": "npm run test --workspace=cride-frontend",
+    "web:typecheck": "npm run typecheck --workspace=cride-frontend",
+    "luals:build": "npm run build:cride --workspace=@cride/luals-wasm",
+    "luals:smoke": "npm run smoke --workspace=@cride/luals-wasm"
+  }
+}

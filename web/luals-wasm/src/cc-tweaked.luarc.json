@@ -1,0 +1,15 @@
+{
+  "runtime.version": "Lua 5.2",
+  "runtime.builtin": {
+    "os": "disable"
+  },
+  "diagnostics.globals": [
+    "_CC_DEFAULT_SETTINGS", "_HOST", "colors", "colours", "disk", "gps", "help",
+    "io", "keys", "multishell", "paintutils", "parallel", "peripheral", "pocket", "printError", "read", "rednet",
+    "rs", "settings", "shell", "sleep", "textutils", "vector", "window", "write"
+  ],
+  "workspace.checkThirdParty": false,
+  "workspace.library": [
+    "/libraries/cc-tweaked"
+  ]
+}

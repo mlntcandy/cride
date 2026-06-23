@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "cride:block/development_modem" }
+  }
+}
